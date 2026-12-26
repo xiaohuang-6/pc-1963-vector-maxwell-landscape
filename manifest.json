@@ -1,0 +1,57 @@
+{
+  "files": {
+    "README.md": {
+      "bytes": 4221,
+      "sha256": "d15317483cda1eaee84147fe58b1facd5267e7fa5a099c62e0d0aca02a663c1f"
+    },
+    "check_output.txt": {
+      "bytes": 1241,
+      "sha256": "5813bfe79f24862ddad6d301c9bbd95fe16e84c68518d7d20d79bba5c4b09058"
+    },
+    "data/analytic_results.json": {
+      "bytes": 9264,
+      "sha256": "daed681cace0f1b10f5bbb7deaee5d432c359f5e8264b409e100d909673b194d"
+    },
+    "data/dimer_ed_vs_emd.json": {
+      "bytes": 3799,
+      "sha256": "556d5b3cee3f52348d677a6ad9983aac2ad58d6b7430e429e4e351001171181c"
+    },
+    "data/slurm_3d_benchmarks.json": {
+      "bytes": 32357,
+      "sha256": "58f64acc46b51a5b4fa9442f3eb31e6d7523863e5cdb85cd984230b3aa53c4d3"
+    },
+    "data/xcheck_py_cpp.json": {
+      "bytes": 103,
+      "sha256": "5c97a54f2bbd45609a2df9e97b468beb8c66e9e13606d888a70ca1cc60a9405d"
+    },
+    "log.md": {
+      "bytes": 4945,
+      "sha256": "cfdca98bfae6541b4b002fef18a0ef6ca5c279229208c71210e6f12b4f00ae34"
+    },
+    "maxwell3d_pml.cpp": {
+      "bytes": 38933,
+      "sha256": "6ac5dd76d51a11aac42a2b50d1da0b6c3f21d39d9da5755ac5d8467156423578"
+    },
+    "proof.md": {
+      "bytes": 43497,
+      "sha256": "3bc1e1d00b57e234b30f35600c003e4645db5fc764384aa53ebd664ba4f00ab3"
+    },
+    "summary.json": {
+      "bytes": 1104,
+      "sha256": "69f7231acf13cedac83f4961e2d34f559e6da343f255f3590dc2e3af03a0c82c"
+    },
+    "trace/events.jsonl": {
+      "bytes": 752925,
+      "sha256": "fa663c041411272e16e55bfd1245d95742e9a5a7eec8aadb3f6a21879b0ee906"
+    },
+    "verify.py": {
+      "bytes": 29188,
+      "sha256": "6df708dcb26a3049fc3cdbcc4e6f089bbc12d851edfdf340262e2023f20abd0f"
+    },
+    "verify.sh": {
+      "bytes": 255,
+      "sha256": "38b1a61e4dfbd82c7e73f6ae5dd4f135c0cf87935bd455122769263d8753e78f"
+    }
+  },
+  "problem": "PC-001963"
+}
