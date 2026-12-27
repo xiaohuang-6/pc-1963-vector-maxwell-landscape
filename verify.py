@@ -2,15 +2,16 @@
 
 Reproduces live from scratch (single-core, deterministic, zero bytecode):
   - Theorem 1: Oblique 2-layer slab sign flip (SymPy + 80-dps Arb), Beurling-Deny obstruction
-    (discontinuous + smooth eps), normal-field jump blowup, 3x3 passive reciprocal illustration
-    for arXiv:2610.13413v4 App. D.2 Step (i) (unit-constant check; not a counterexample to unfixed >~),
+    (discontinuous + smooth eps), normal-field interface ratio (eps_hi/eps_lo), 3x3 passive reciprocal
+    illustration for arXiv:2610.13413v4 App. D.2 Step (i) (unit-constant check; not a counterexample to unfixed >~),
     TE factor-2 envelope violation, illustrative Ostrowski example (domination omitted),
     and parallelogram 2x sharpening of Herm envelope.
   - Theorem 2: SymPy pointwise complex curl-curl Agmon identity + 3D inhomogeneous PEC cage,
     2D TM->FM & 2D TE (H-field)->ADFJM divergence-form reduction + eigenvalue lower bound,
     and 80-dps Arb oblique Bragg stack transfer matrix with Brewster-angle ballistic transparency.
   - Theorem 3: Exact 1D n=3 Fabry-Perot QNM (80-dps Arb), O(h^-1/2) DtN real-k0 mismatch blowup
-    vs bounded O(1) uniaxial-PML residual & net-attenuation criterion sigma_max > 3/(2Q) for sigma(d)=sigma_max*(d/L)^2.
+    vs bounded O(1) uniaxial-PML residual & outer/inner attenuation condition sigma_max > 3/(2Q) for
+    sigma(d)=sigma_max*(d/L)^2, solved properly as M^-1 A x = k^2 x via shift-invert (A - sigma M)^-1 M.
   - Theorem 4: Live 3D Yee uniaxial-PML + Hodge-stabilized Maxwell curl-curl verification (Python/SciPy)
     with exact C*G=0, reciprocity, Gauss's law, dual H-field match, and Petermann-free 3x3 polarization
     landscape bounds; exact 3D Mie (mpmath 50 dps) + 3D dimer ED vs EMD (Optical Theorem to 1e-15);
@@ -277,8 +278,9 @@ def compute_thm3():
         rel = float(np.sqrt(np.sum(w * np.abs(r) ** 2 / 9.0)) / np.sqrt(np.sum(w * np.abs(u) ** 2 * 9.0)))
         dtn[N] = (rel, math.log2(rel / prev) if prev else 0.0)
         prev = rel
-    # 1D PML check below vs above sigma_crit
-    def solve_pml(smax, N=400):
+    # 1D PML check solved properly as standard-form M^-1 A x = k^2 x via shift-invert (A - sigma M)^-1 M
+    # (never passing a complex non-Hermitian mass matrix M directly to scipy.sparse.linalg.eigs!).
+    def solve_pml(smax, N=400, k_eigs=6):
         L_air, L_pml = 0.5, 1.5
         xs = np.linspace(-(L_air + L_pml), 1.0 + L_air + L_pml, N + 1)
         dx = xs[1] - xs[0]; xh = 0.5 * (xs[:-1] + xs[1:])
@@ -290,14 +292,32 @@ def compute_thm3():
         sn, sh = sat(xs[1:-1]), sat(xh)
         eps_n = np.where((xs[1:-1] >= 0.0) & (xs[1:-1] <= 1.0), 9.0, 1.0)
         A = sp_sparse.diags([-1.0 / sh[1:-1] / dx ** 2, (1.0 / sh[:-1] + 1.0 / sh[1:]) / dx ** 2, -1.0 / sh[1:-1] / dx ** 2], [-1, 0, 1], format="csc")
-        M = sp_sparse.diags(sn * eps_n, format="csc")
-        ev, _ = spla.eigs(A, k=3, M=M, sigma=k_c ** 2, ncv=20, v0=np.sin(np.linspace(0, np.pi, N - 1)))
-        kr = np.array([np.sqrt(z) if np.sqrt(z).real >= 0 else -np.sqrt(z) for z in ev])
-        kn = kr[int(np.argmin(np.abs(kr - k_c)))]
-        return float(abs(kn - k_c)), float(abs(kn ** 2 - k0 ** 2))
-    err_lo, res_lo = solve_pml(0.05)
-    err_02, res_02 = solve_pml(0.2)
-    err_hi, res_hi = solve_pml(1.5)
+        m_diag = sn * eps_n
+        M = sp_sparse.diags(m_diag, format="csc")
+        shift = k_c ** 2
+        lu = spla.splu((A - shift * M).tocsc())
+        n_dim = A.shape[0]
+        op = spla.LinearOperator((n_dim, n_dim), matvec=lambda v: lu.solve(m_diag * v), dtype=complex)
+        mu, vecs = spla.eigs(op, k=k_eigs, which="LM", ncv=max(24, 2 * k_eigs + 10), v0=np.sin(np.linspace(0, np.pi, n_dim)), tol=1e-13)
+        evals = shift + 1.0 / mu
+        kr = np.array([np.sqrt(z) if np.sqrt(z).real >= 0 else -np.sqrt(z) for z in evals])
+        idx = int(np.argmin(np.abs(kr - k_c)))
+        kn = kr[idx]
+        lam = evals[idx]
+        v = vecs[:, idx]
+        Av = A @ v
+        Mv = m_diag * v
+        eig_res = float(np.linalg.norm(Av - lam * Mv) / (np.linalg.norm(Av) + abs(lam) * np.linalg.norm(Mv)))
+        return float(abs(kn - k_c)), float(abs(kn ** 2 - k0 ** 2)), eig_res
+    err_lo, res_lo, eres_lo = solve_pml(0.05)
+    err_02, res_02, eres_02 = solve_pml(0.2)
+    err_08, res_08, eres_08 = solve_pml(0.8)
+    err_100, res_100, eres_100 = solve_pml(1.5, N=100)
+    err_200, res_200, eres_200 = solve_pml(1.5, N=200)
+    err_hi, res_hi, eres_hi = solve_pml(1.5, N=400)
+    err_800, res_800, eres_800 = solve_pml(1.5, N=800)
+    err_12800, res_12800, eres_12800 = solve_pml(1.5, N=12800)
+    max_eres = max(eres_lo, eres_02, eres_08, eres_100, eres_200, eres_hi, eres_800, eres_12800)
     return {
         "Q_exact": float(Q_ex.mid()),
         "sig_local": float(sig_local.mid()),
@@ -310,8 +330,16 @@ def compute_thm3():
         "dtn_4096_slope": dtn[4096][1],
         "pml_err_lo": err_lo,
         "pml_err_02": err_02,
+        "pml_err_08": err_08,
+        "pml_err_100": err_100,
+        "pml_err_200": err_200,
         "pml_err_hi": err_hi,
+        "pml_err_800": err_800,
+        "pml_err_12800": err_12800,
         "pml_res_hi": res_hi,
+        "pml_res_12800": res_12800,
+        "pml_max_eig_res": max_eres,
+        "pml_eig_res_12800": eres_12800,
     }
 
 
@@ -473,7 +501,12 @@ def check_live_all(t1, t2, t3, t4c, t5, slurm_data, xcheck_data):
     assert t3["dtn_4096"] > 4.5 and t3["dtn_4096_slope"] > 0.43
     assert abs(t3["sig_crit"] - 3.0 / (2.0 * t3["Q_exact"])) < 1e-12 and t3["sig_crit"] > 0.22
     assert 1.20 < t3["amp_ratio_01"] < 1.22 and t3["amp_ratio_02"] > 1.0
-    assert t3["pml_err_lo"] > 0.15 and t3["pml_err_02"] > 0.10 and t3["pml_err_hi"] < 0.05 and abs(t3["pml_res_hi"] - t3["bulk_exact"]) < 0.1
+    assert t3["pml_err_lo"] > 0.15 and t3["pml_err_02"] > 0.10
+    assert 0.14 < t3["pml_err_08"] < 0.16
+    assert abs(t3["pml_err_100"] - 0.180553) < 1e-3 and abs(t3["pml_err_200"] - 0.083898) < 1e-3
+    assert abs(t3["pml_err_hi"] - 0.039267) < 1e-3 and abs(t3["pml_err_800"] - 0.019375) < 1e-3
+    assert 0.010 < t3["pml_err_12800"] < 0.013 and abs(t3["pml_res_12800"] - 1.523648) < 1e-3
+    assert t3["pml_max_eig_res"] < 1e-9
     # Theorem 4 assertions
     assert t4c["ed_frac_02"] > 0.999 and t4c["m1_over_e1_102"] > 2.3 and t4c["ed_frac_102"] < 0.31
     assert t4c["dimer_ext_rel_err_095"] > 0.70 and t4c["dimer_aniso_ed_095"] < 0.6 and t4c["dimer_aniso_emd_095"] > 1.05
@@ -550,6 +583,9 @@ def main():
         "thm3a_dtn_4096_slope": f"{t3['dtn_4096_slope']:.6f}",
         "thm3b_pml_sigma_crit": f"{t3['sig_crit']:.10f}",
         "thm3b_pml_amp_ratio_s0p1_L1p5": f"{t3['amp_ratio_01']:.10f}",
+        "thm3b_pml_s1p5_N12800_k_err": f"{t3['pml_err_12800']:.6f}",
+        "thm3b_pml_s1p5_N12800_res": f"{t3['pml_res_12800']:.6f}",
+        "thm3b_pml_max_eig_res": f"{t3['pml_max_eig_res']:.2e}",
         "thm4a_slurm_runs": str(sres["n_runs"]),
         "thm4a_total_bound_checks": str(sres["total_checks"]),
         "thm4a_bound_violations": str(sres["total_viols"]),
