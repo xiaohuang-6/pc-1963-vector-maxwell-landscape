@@ -31,12 +31,12 @@
   "theorem2": {
     "thm2a_agmon_sympy_residual": "0",
     "thm2a_3d_pec_cage_lam1": 1.9457893871614822,
-    "thm2a_3d_pec_cage_discrete_agmon_rel_err": 2.1241003117471516e-16,
+    "thm2a_3d_pec_cage_discrete_agmon_rel_err": 0.0,
     "thm2b_2d_te_u_min": 0.01081687412762031,
-    "thm2b_2d_te_lam1": 8.935185251616003,
+    "thm2b_2d_te_lam1": 8.935185251616145,
     "thm2b_2d_te_inf_1_over_u": 5.9335449117631685,
-    "thm2b_2d_te_adfjm_rel_err": 1.5109157336161843e-14,
-    "thm2b_2d_tm_fm_max_ratio": 0.4122768892624001,
+    "thm2b_2d_te_adfjm_rel_err": 3.9760940358320007e-16,
+    "thm2b_2d_tm_fm_max_ratio": 0.4122768892624051,
     "thm2c_brewster_deg": "71.5650511771",
     "thm2c_normal_qw_gam_TE": "1.09861228866811",
     "thm2c_normal_qw_ln3_err": 3.0215993140561584e-80,
@@ -48,7 +48,9 @@
     "exact_qnm_k_re": "3.141592653589793",
     "exact_qnm_k_im": "-0.2310490601866484",
     "exact_qnm_Q": "6.7985402127408",
-    "exact_sigma_crit_1_over_2Q": "0.0735452000509",
+    "exact_sigma_local_1_over_2Q": "0.0735452000509",
+    "exact_sigma_crit_3_over_2Q": "0.220635600153",
+    "exact_amp_ratio_s0p1_L1p5": "1.20863782089",
     "exact_bulk_res_k2_minus_k02": 1.4527052567545957,
     "dtn_scaling": [
       {
@@ -110,14 +112,25 @@
       {
         "sigma_max": 0.05,
         "above_crit": false,
+        "amp_ratio_outer_over_inner": 1.30739129502474,
         "k_err": 0.19965968237335063,
         "k_num_re": 3.1407697148982012,
         "k_num_im": -0.03139107377654477,
         "pml_rel_res_at_k0": 0.1972803192126334
       },
       {
+        "sigma_max": 0.1,
+        "above_crit": false,
+        "amp_ratio_outer_over_inner": 1.2086378208947837,
+        "k_err": 0.16826571818299274,
+        "k_num_re": 3.1398757892718625,
+        "k_num_im": -0.06279210106592695,
+        "pml_rel_res_at_k0": 0.394593721946885
+      },
+      {
         "sigma_max": 0.2,
-        "above_crit": true,
+        "above_crit": false,
+        "amp_ratio_outer_over_inner": 1.0329453916748002,
         "k_err": 0.10552377269491903,
         "k_num_re": 3.136271691408491,
         "k_num_im": -0.12565952576679207,
@@ -126,18 +139,20 @@
       {
         "sigma_max": 0.8,
         "above_crit": true,
-        "k_err": 0.06083495751482474,
-        "k_num_re": 3.116841865590375,
-        "k_num_im": -0.17547667001636347,
-        "pml_rel_res_at_k0": 1.1095156358565805
+        "amp_ratio_outer_over_inner": 0.40249867616662577,
+        "k_err": 0.14602991868419274,
+        "k_num_re": 3.248404487770119,
+        "k_num_im": -0.33062801996202745,
+        "pml_rel_res_at_k0": 2.223194291178334
       },
       {
         "sigma_max": 1.5,
         "above_crit": true,
-        "k_err": 0.0392671077296933,
-        "k_num_re": 3.103315795244457,
-        "k_num_im": -0.239811928704801,
-        "pml_rel_res_at_k0": 1.5176778156615627
+        "amp_ratio_outer_over_inner": 0.13403947941654673,
+        "k_err": 0.03335629309478128,
+        "k_num_re": 3.166488429189292,
+        "k_num_im": -0.25324911978846837,
+        "pml_rel_res_at_k0": 1.6065096866902764
       }
     ],
     "pml_mesh_refine": [
@@ -149,20 +164,20 @@
       },
       {
         "N": 200,
-        "k_err": 0.08389754561333755,
-        "pml_rel_res_at_k0": 1.5500096223784419,
+        "k_err": 0.08389754561820556,
+        "pml_rel_res_at_k0": 1.5500096223823854,
         "bulk_exact": 1.4527052567545957
       },
       {
         "N": 400,
-        "k_err": 0.03926710758087068,
-        "pml_rel_res_at_k0": 1.5176778157756659,
+        "k_err": 0.03926768182687106,
+        "pml_rel_res_at_k0": 1.5176752471265296,
         "bulk_exact": 1.4527052567545957
       },
       {
         "N": 800,
-        "k_err": 0.01937527118277894,
-        "pml_rel_res_at_k0": 1.5165567052588609,
+        "k_err": 0.008131684019241863,
+        "pml_rel_res_at_k0": 1.5018068883364162,
         "bulk_exact": 1.4527052567545957
       }
     ]
@@ -275,6 +290,7 @@
     "grynko_2605_25098_xi_over_lambda": 0.7034648484661774,
     "grynko_2605_25098_xi_over_lambda_eff": 1.3154792666317519,
     "dalnegro_2610_13413_GTE_ewald_err": 7.294701061587642e-16,
-    "dalnegro_2610_13413_errata_count": 6
+    "dalnegro_2610_13413_errata_sharpenings_count": 5,
+    "dalnegro_2610_13413_withdrawn_counterexamples": 2
   }
 }

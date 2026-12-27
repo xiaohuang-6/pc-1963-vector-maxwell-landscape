@@ -2,14 +2,15 @@
 
 Reproduces live from scratch (single-core, deterministic, zero bytecode):
   - Theorem 1: Oblique 2-layer slab sign flip (SymPy + 80-dps Arb), Beurling-Deny obstruction
-    (discontinuous + smooth eps), normal-field jump blowup, 3x3 passive reciprocal counterexample
-    to arXiv:2610.13413v4 App. D.2 Step (i), TE factor-2 envelope violation, Ostrowski counterexample,
+    (discontinuous + smooth eps), normal-field jump blowup, 3x3 passive reciprocal illustration
+    for arXiv:2610.13413v4 App. D.2 Step (i) (unit-constant check; not a counterexample to unfixed >~),
+    TE factor-2 envelope violation, illustrative Ostrowski example (domination omitted),
     and parallelogram 2x sharpening of Herm envelope.
   - Theorem 2: SymPy pointwise complex curl-curl Agmon identity + 3D inhomogeneous PEC cage,
     2D TM->FM & 2D TE (H-field)->ADFJM divergence-form reduction + eigenvalue lower bound,
     and 80-dps Arb oblique Bragg stack transfer matrix with Brewster-angle ballistic transparency.
   - Theorem 3: Exact 1D n=3 Fabry-Perot QNM (80-dps Arb), O(h^-1/2) DtN real-k0 mismatch blowup
-    vs bounded O(1) uniaxial-PML residual & critical sigma_max > 1/(2Q) condition.
+    vs bounded O(1) uniaxial-PML residual & net-attenuation criterion sigma_max > 3/(2Q) for sigma(d)=sigma_max*(d/L)^2.
   - Theorem 4: Live 3D Yee uniaxial-PML + Hodge-stabilized Maxwell curl-curl verification (Python/SciPy)
     with exact C*G=0, reciprocity, Gauss's law, dual H-field match, and Petermann-free 3x3 polarization
     landscape bounds; exact 3D Mie (mpmath 50 dps) + 3D dimer ED vs EMD (Optical Theorem to 1e-15);
@@ -98,7 +99,7 @@ def compute_thm1():
     q1_u, q1_abs = q_fn(ux_sm, uy_sm, 1.0), q_fn(np.abs(ux_sm), np.abs(uy_sm), 1.0)
     q0_u, q0_abs = q_fn(ux_sm, uy_sm, 0.0), q_fn(np.abs(ux_sm), np.abs(uy_sm), 0.0)
 
-    # 3x3 passive reciprocal counterexample to 2610.13413v4 App. D.2 Step (i)
+    # 3x3 passive reciprocal illustration for 2610.13413v4 App. D.2 Step (i) (unit-constant check; not a counterexample to >~)
     a_p, delta_p, y_im = flint.arb(2), flint.arb("0.1"), flint.arb("1.365")
     ca, sa = a_p.cosh(), a_p.sinh()
     V = flint.acb_mat([[flint.acb(ca), flint.acb(0, sa)], [flint.acb(0, -sa), flint.acb(ca)]])
@@ -125,7 +126,7 @@ def compute_thm1():
     w, y = wr + sp.I * wi, yr + sp.I * yi
     para_res = sp.simplify(sp.expand(sp.conjugate(w + sp.I * et * y) * (w + sp.I * et * y) + (w - sp.I * et * y) * sp.conjugate(w - sp.I * et * y) - (2 * (wr ** 2 + wi ** 2) + 2 * et ** 2 * (yr ** 2 + yi ** 2))))
 
-    # Ostrowski bad comparison counterexample
+    # Illustrative Ostrowski example when domination H0 <= <H> is dropped (not a counterexample to App. C)
     H_os = np.array([[1.0, 0.8], [0.8, 1.0]])
     H0_bad = np.array([[2.0, -0.5], [-0.5, 2.0]])
     phi_os = np.array([1.0, -1.0]) / math.sqrt(2.0)
@@ -255,7 +256,11 @@ def compute_thm3():
     n = flint.arb(3)
     k_ex = flint.acb(flint.arb.pi() * 3 / n, -((n + 1) / (n - 1)).log() / n)
     Q_ex = k_ex.real / (-2 * k_ex.imag)
-    sig_crit = -k_ex.imag / k_ex.real
+    sig_local = -k_ex.imag / k_ex.real
+    sig_crit = -3 * k_ex.imag / k_ex.real
+    L_pml_ex = flint.arb("1.5")
+    amp_ratio_01 = ((-k_ex.imag - k_ex.real * flint.arb("0.1") / 3) * L_pml_ex).exp()
+    amp_ratio_02 = ((-k_ex.imag - k_ex.real * flint.arb("0.2") / 3) * L_pml_ex).exp()
     k_c = complex(float(k_ex.real.mid()), float(k_ex.imag.mid()))
     k0 = k_c.real
     dtn = {}
@@ -291,15 +296,20 @@ def compute_thm3():
         kn = kr[int(np.argmin(np.abs(kr - k_c)))]
         return float(abs(kn - k_c)), float(abs(kn ** 2 - k0 ** 2))
     err_lo, res_lo = solve_pml(0.05)
+    err_02, res_02 = solve_pml(0.2)
     err_hi, res_hi = solve_pml(1.5)
     return {
         "Q_exact": float(Q_ex.mid()),
+        "sig_local": float(sig_local.mid()),
         "sig_crit": float(sig_crit.mid()),
+        "amp_ratio_01": float(amp_ratio_01.mid()),
+        "amp_ratio_02": float(amp_ratio_02.mid()),
         "bulk_exact": float(abs(k_c ** 2 - k0 ** 2)),
         "dtn_16": dtn[16][0],
         "dtn_4096": dtn[4096][0],
         "dtn_4096_slope": dtn[4096][1],
         "pml_err_lo": err_lo,
+        "pml_err_02": err_02,
         "pml_err_hi": err_hi,
         "pml_res_hi": res_hi,
     }
@@ -461,7 +471,9 @@ def check_live_all(t1, t2, t3, t4c, t5, slurm_data, xcheck_data):
     assert t2["normal_qw_ln3_err"] < 1e-75 and t2["brewster_gam_TE_2ln3_err"] < 1e-75 and t2["brewster_gam_TM"] == 0.0
     # Theorem 3 assertions
     assert t3["dtn_4096"] > 4.5 and t3["dtn_4096_slope"] > 0.43
-    assert t3["pml_err_lo"] > 0.15 and t3["pml_err_hi"] < 0.05 and abs(t3["pml_res_hi"] - t3["bulk_exact"]) < 0.1
+    assert abs(t3["sig_crit"] - 3.0 / (2.0 * t3["Q_exact"])) < 1e-12 and t3["sig_crit"] > 0.22
+    assert 1.20 < t3["amp_ratio_01"] < 1.22 and t3["amp_ratio_02"] > 1.0
+    assert t3["pml_err_lo"] > 0.15 and t3["pml_err_02"] > 0.10 and t3["pml_err_hi"] < 0.05 and abs(t3["pml_res_hi"] - t3["bulk_exact"]) < 0.1
     # Theorem 4 assertions
     assert t4c["ed_frac_02"] > 0.999 and t4c["m1_over_e1_102"] > 2.3 and t4c["ed_frac_102"] < 0.31
     assert t4c["dimer_ext_rel_err_095"] > 0.70 and t4c["dimer_aniso_ed_095"] < 0.6 and t4c["dimer_aniso_emd_095"] > 1.05
@@ -490,7 +502,7 @@ def run_tamper_suite(t1, t2, t3, t4c, t5, slurm_data, xcheck_data):
         ("T04_thm1b_bd_jump_zero", lambda a1, *r: a1.__setitem__("jump_div", 0.0)),
         ("T05_thm1b_smooth_bd_passes", lambda a1, *r: a1.__setitem__("smooth_q1_abs", a1["smooth_q1_u"] - 0.01)),
         ("T06_thm1c_passive_ImG_neg", lambda a1, *r: a1.__setitem__("lmin_im", -1e-4)),
-        ("T07_thm1c_step_i_holds", lambda a1, *r: a1.__setitem__("smin_G2_upper", 1.05)),
+        ("T07_thm1c_unit_const_holds", lambda a1, *r: a1.__setitem__("smin_G2_upper", 1.05)),
         ("T08_thm1c_te_ratio_unity", lambda a1, *r: a1.__setitem__("spec_ratio", 1.0)),
         ("T09_thm1c_parallelogram_err", lambda a1, *r: a1.__setitem__("para_res", 1)),
         ("T10_thm2a_agmon_nonzero", lambda a1, a2, *r: a2.__setitem__("agmon_res", 1)),
@@ -537,6 +549,7 @@ def main():
         "thm2c_brewster_gam_TM": "0",
         "thm3a_dtn_4096_slope": f"{t3['dtn_4096_slope']:.6f}",
         "thm3b_pml_sigma_crit": f"{t3['sig_crit']:.10f}",
+        "thm3b_pml_amp_ratio_s0p1_L1p5": f"{t3['amp_ratio_01']:.10f}",
         "thm4a_slurm_runs": str(sres["n_runs"]),
         "thm4a_total_bound_checks": str(sres["total_checks"]),
         "thm4a_bound_violations": str(sres["total_viols"]),
